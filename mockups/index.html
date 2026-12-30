@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en" data-mode="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laundry · Card previews</title>
+<style>
+*{box-sizing:border-box}
+:root{
+ color-scheme:light;--bg:#edf1f5;--card:#fff;--fg:#182435;--sub:#56687a;--hair:#dbe2ea;
+ --faint:#e4e9ef;--selected:#182b40;--inverse:white;--shadow:0 2px 3px #16283a05,0 6px 15px -9px #112b4530;
+ --ice:#e6f4ff;--sea:#0966ba;--amber:#a54b04;--peach:#ffefd9;
+ --idle-bg:#eef1f4;--idle:#536475;--positive:#087659;--positive-bg:#d9f6e8;
+ --bad:#bc314f;--bad-bg:#ffe8eb;--hold:#7852ad;--hold-bg:#f0e9fb;
+ --sky:#d5e7ee;--tile:#b8d2dc;--sun:.43;--shelf:#eabe88;--trim:#b87d54;--bench:#b1c2cc;
+ --water:#109eff;--flame:#ff963b;--show:1;
+ font:14px/1.35 "Inter","Adwaita Sans",system-ui,sans-serif;
+ font-synthesis:none;
+}
+:root[data-mode=dark]{
+ color-scheme:dark;--bg:#0e151e;--card:#1b2532;--fg:#f2f6fa;--sub:#aabbcc;--hair:#314051;--faint:#303e4d;
+ --selected:#e0eafa;--inverse:#132032;--shadow:0 3px 14px #0002;
+ --ice:#193b57;--sea:#80caff;--amber:#ffbd75;--peach:#493626;
+ --idle-bg:#303c4c;--idle:#b1c3d6;--positive:#70e1bd;--positive-bg:#193f3c;
+ --bad:#ff9aab;--bad-bg:#512936;--hold:#c8afff;--hold-bg:#3e305e;
+ --sky:#243c50;--tile:#395369;--sun:.11;--shelf:#a87d5c;--trim:#765748;--bench:#384755;--show:.87;
+}
+body{margin:0;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
+button{color:inherit;font:inherit;border:0;padding:0;cursor:pointer;background:none;text-align:inherit;-webkit-tap-highlight-color:transparent;border-radius:10px}
+button:focus-visible{outline:3px solid #009ff5;outline-offset:3px;z-index:4}
+button:active{opacity:.82}
+svg{display:block;flex-shrink:0;overflow:visible}
+.ico{display:inline-block;width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em}
+main{width:min(1140px,100% - 32px);margin:clamp(28px,7vh,86px) auto 40px}
+nav,header,.switches,.controlbar,.heading,.title,.tools,.chip,.label,.readout,.meta,.time,.dialogHead,.dataRow,.cellTitle,.circle-head,.rowTime,.caption,.foot{display:flex;align-items:center}
+header,nav,.controlbar,.heading,.cellTitle,.circle-head,.caption,.footer,.dataRow,.foot{justify-content:space-between}
+.heading{justify-content:flex-start;gap:14px}
+h1,h2,p{margin:0}h1{font-size:30px;font-weight:720;letter-spacing:-.95px;line-height:1.18}
+header p{font-size:14px;margin-top:5px;color:var(--sub)}
+.tools,.switches{gap:4px;padding:4px;border:1px solid var(--hair);border-radius:14px;background:var(--card)}
+.tools button,.switches button{border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 13px;font-size:13px;font-weight:570;color:var(--sub)}
+.tools button{min-width:36px;padding:0 10px;font-size:18px}
+button[aria-pressed=true]{color:var(--inverse);background:var(--selected)}
+.controlbar{margin:28px 0 34px;gap:8px;flex-wrap:wrap}
+.switches{flex-wrap:wrap}
+.caption{color:var(--sub);font-size:13px;gap:8px}.caption .ico{font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+.preview{display:flex;flex-direction:column;container-type:inline-size}
+.title{gap:8px;font-size:15px;font-weight:680;letter-spacing:-.25px}
+.letter{font-weight:730;font-size:12px;line-height:24px;width:24px;border:1px solid var(--hair);border-radius:8px;background:var(--card);text-align:center;letter-spacing:0}
+.size{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.heading{justify-content:space-between;margin:0 1px 14px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--hair) 85%,transparent);overflow:hidden}
+.machine{--tone:var(--sea);--wash:var(--ice);--pop:var(--water);position:relative;min-width:0}
+.machine.d{--tone:var(--amber);--wash:var(--peach);--pop:var(--flame)}
+.machine.dim{--tone:var(--idle);--wash:var(--idle-bg);--pop:#8697a9}
+.machine.good{--tone:var(--positive);--wash:var(--positive-bg);--pop:#19c394}
+.machine.fault{--tone:var(--bad);--wash:var(--bad-bg);--pop:#fa6278}
+.machine.hold{--tone:var(--hold);--wash:var(--hold-bg);--pop:#b689ff}
+.machine.cool{--tone:var(--sea);--wash:var(--ice);--pop:var(--water)}
+.machine:focus-visible{outline-offset:-3px}
+.machine:hover{background-color:color-mix(in srgb,var(--pop) 5%,var(--card))}
+.name{font-weight:670;letter-spacing:-.4px;font-size:15px}
+.chip{display:inline-flex;font-weight:650;font-size:11.5px;line-height:21px;gap:4px;letter-spacing:-.1px;padding:0 7px;border-radius:7px;background:var(--wash);color:var(--tone);white-space:nowrap;min-width:0}
+.chip .ico{font-size:13px}
+.sub{font-size:13px;color:var(--sub);letter-spacing:-.17px}
+.trim{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.time{align-items:baseline;color:var(--fg);font-weight:700;letter-spacing:-.65px;font-size:23px;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.time small{align-self:baseline;margin:0 0 0 2px;font-size:.64em;font-weight:590;letter-spacing:-.3px}
+.time small+span{margin-left:4px}
+.time.word{color:var(--tone);font-size:18px;font-weight:650;letter-spacing:-.37px;white-space:normal}
+.eta{font-size:12px;font-weight:540;display:flex;align-items:center;gap:4px;line-height:1.3;letter-spacing:-.1px;white-space:nowrap;color:var(--sub);font-variant-numeric:tabular-nums}
+.eta .ico{width:13px;height:13px;stroke-width:1.85}
+.room{position:relative}
+.roomArt{display:block;width:100%;height:auto;overflow:hidden}
+.room .pair{display:grid;grid-template-columns:1fr 1fr}
+.room .pair:after{position:absolute;height:71px;width:1px;left:50%;bottom:14px;content:'';background:var(--faint)}
+.room .machine{position:static;padding:13px 15px 14px;min-height:99px;border-radius:0 0 17px 17px}
+.room .machine:hover:after{background:linear-gradient(transparent 8%,#afc9de12)}.room .machine:after{content:'';position:absolute;top:0;width:50%;height:100%}
+.room .w:after{left:0}.room .d:after{right:0}
+.room .sub{display:block;margin:4px 0 8px}
+.room .readout{justify-content:space-between;align-items:center;gap:3px}
+.room .time.word{font-size:16px;line-height:25.3px}
+.cellTitle{gap:4px}
+.room .cellTitle .name{font-size:15px}
+.room .machine .chip{padding:0 6px}
+.twins{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:block;text-align:center;padding:12px 0 13px;position:relative;background:linear-gradient(170deg,color-mix(in srgb,var(--wash) 85%,var(--card)),var(--card) 86%)}
+.tile:hover{border-color:var(--pop)}
+.circle-head{padding:0 14px}
+.circle-head .ico{color:var(--sub);font-size:15px}
+.dial{width:110px;height:110px;margin:6px auto 5px;position:relative}
+.dial>svg{width:100%;height:100%}.dialText .ico{color:white;width:22px;height:22px;margin-bottom:3px}.dialText{line-height:1}
+.dial .time{font-size:23px;line-height:1.2;color:white}
+.dial .time.word{font-size:15px;max-width:76px;text-align:center;line-height:1.04}
+.dialText{position:absolute;display:grid;align-content:center;justify-items:center;inset:0;text-shadow:0 1px 5px #000b}
+.dialText .phase{font-size:11.5px;font-weight:620;line-height:1.25;color:#fff;letter-spacing:.1px}
+.tile .sub,.tile .eta{display:flex;justify-content:center}
+.tile .sub{font-weight:620;font-size:13.5px;color:var(--fg);margin:0 8px 4px;line-height:18px}
+.tile .eta{font-size:12px;line-height:15px;height:15px}
+.quiet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative}
+.quiet:before{content:'';position:absolute;left:50%;height:44px;top:calc(50% - 22px);width:1px;background:var(--hair)}
+.quiet .machine{display:flex;align-items:center;gap:11px;padding:13px;border-radius:0;height:72px}
+.quiet .unit{width:37px;opacity:.8}
+.quiet .name{display:flex;align-items:center;gap:6px}
+.quiet .name .ico{color:var(--positive);font-size:15px}
+.quiet .sub{display:block;margin-top:3px;white-space:nowrap;font-size:12px}
+@container(max-width:343px){.quiet .machine{gap:7px;padding:10px}.quiet .name{font-size:14px}.quiet .unit{width:32px}.quiet .sub{font-size:11.5px}}
+@container(max-width:301px){.quiet .machine{padding:7px;gap:6px}.quiet .unit{width:25px}.quiet .sub{font-size:11px}}
+.rows .machine{display:grid;grid-template-columns:44px minmax(0,1fr) max-content;gap:12px;align-items:center;width:100%;padding:11px 15px;border-radius:0;height:73px}
+.rows .machine+.machine:before{content:'';position:absolute;top:0;left:15px;right:15px;height:1px;background:var(--faint)}
+.rows .cellTitle{justify-content:flex-start;gap:8px}
+.rows .sub{font-size:12.5px;margin-top:4px}
+.rows .unit{width:44px;height:51px;overflow:visible}
+.rowTime{flex-direction:column;align-items:flex-end;gap:4px}
+.rowTime .time{font-size:20px}
+.rowTime .time.word{font-size:15px}
+.desc{color:var(--sub);font-size:14px;line-height:1.55;letter-spacing:-.08px;margin:15px 4px 0}
+.foot{border-top:1px solid var(--hair);margin:32px 0;padding-top:16px;gap:10px;font-size:13px;color:var(--sub);flex-wrap:wrap}
+.foot span{display:flex;gap:6px;align-items:center}
+.foot button{display:inline-flex;align-items:center;gap:6px;padding:6px}
+dialog{padding:0;border:1px solid var(--hair);width:min(370px,100% - 26px);background:var(--card);color:var(--fg);border-radius:24px;box-shadow:0 32px 68px #06183230;overflow:auto}
+dialog::backdrop{background:#08142066;backdrop-filter:blur(4px)}
+.detail{padding:18px}
+.dialogHead{gap:12px;position:relative;margin:0 0 18px}
+.dialogHead>.unit{width:50px}
+.dialogHead h2{font-size:19px;font-weight:690;letter-spacing:-.5px}
+.dialogHead .sub{margin-top:3px}
+.x{position:absolute;right:0;top:0;display:grid;place-items:center;background:var(--bg);width:32px;height:32px;border-radius:50%;font-size:18px}
+.summary{background:var(--wash);color:var(--tone);border-radius:15px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.summary .time{font-size:20px;color:var(--tone)}
+.summary .label{font-weight:680;gap:5px}
+.summary .sub{font-size:12px;color:var(--tone);margin-top:3px}
+.dataRow{min-height:37px;gap:12px;border-bottom:1px solid var(--faint)}
+.dataRow .sub{display:flex;gap:6px;align-items:center}
+.dataRow strong{font-weight:610;font-size:13px;text-align:right}
+.dataRow:last-child{border:0}
+.detail .note{font-size:12px;line-height:1.48;color:var(--sub);margin:14px 0 6px}
+.dialogFoot{width:100%;text-align:center;background:var(--selected);color:var(--inverse);line-height:40px;border-radius:13px;font-weight:600;margin-top:12px}
+.cycle{animation:tumble 6s linear infinite;transform-origin:0 0}
+.toss{animation:tumble 3s linear infinite reverse}
+@keyframes tumble{to{transform:rotate(360deg)}}
+.shimmer{animation:shimmer 3s ease-in-out infinite alternate}
+@keyframes shimmer{0%{transform:translate(-3px,1px)}100%{transform:translate(3px,-1px)}}
+.bubble{animation:bubble 3s ease-in-out both infinite}
+@keyframes bubble{0%{opacity:0;translate:0 4px}30%{opacity:.95}100%{opacity:0;translate:1px -11px}}
+.heat{animation:heat 2s ease-in-out infinite}
+@keyframes heat{0%,100%{opacity:.42;translate:0 2px}48%{opacity:1;translate:0 -1px}}
+:root.freeze *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:1090px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 20px}main{max-width:760px}}
+@media(max-width:689px){main{max-width:385px}.grid{grid-template-columns:1fr;gap:25px}h1{font-size:25px}.controlbar{margin:18px 0 20px}.caption{margin:4px 1px 0} header p{font-size:12px;max-width:205px}.tools button{padding:0 5px}.switches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:2px}.switches button{padding:0 8px;min-height:32px}.caption{font-size:12px}.desc{font-size:13px;margin:10px 0 0}.heading{margin-bottom:10px}.foot{margin-top:20px}}
+@container(max-width:343px){.room .machine{padding-left:10px;padding-right:10px}.room .time{font-size:20px}.room .chip .ico{display:none}.rows .machine{padding:10px;gap:9px}.room .time.word{font-size:14px}.eta{font-size:11.5px}.rows .sub{font-size:12px}}
+@container(max-width:302px){.room .name,.rows .name{font-size:13px}.room .machine{padding-left:8px;padding-right:8px}.room .chip,.rows .chip{font-size:10px;padding:0 4px}.room .eta .ico,.rows .chip .ico{display:none}.room .time{font-size:18px}.room .time.word{font-size:12.5px}.room .eta{font-size:11px}.rows .machine{grid-template-columns:35px minmax(0,1fr) max-content;gap:7px}.rows .unit{width:35px}.rowTime .time{font-size:17px}}
+body.sheet main{margin:0 auto;padding:24px 0 28px;width:1140px}
+body.sheet .desc,body.sheet .foot,body.sheet header,body.sheet nav{display:none}
+body.sheet .grid{gap:30px}
+</style>
+<body>
+<main>
+<header>
+<div><h1>Laundry cards</h1><p>Washer &amp; dryer mockups</p></div>
+<div class="tools" aria-label="Theme" id="theme"></div>
+</header>
+<nav class="controlbar"><div class="switches" id="scenes" aria-label="Sample states"></div><span class="caption" id="stamp"></span></nav>
+<section id="gallery" class="grid"></section>
+<div class="foot"><span id="hint"></span><button id="motion"></button></div>
+</main>
+<dialog id="detail" aria-labelledby="device"></dialog>
+<script>
+const $=s=>document.querySelector(s), root=document.documentElement;
+const icons={
+ moon:'M20 14A8.7 8.7 0 0 1 10 4a8.6 8.6 0 1 0 10 10Z',
+ sun:'M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6.5V12l3.5 2',
+ chevron:'M9 5l7 7-7 7',close:'M6 6l12 12M6 18 18 6',
+ drop:'M12 2C10 6 5 10 5 14a7 7 0 1 0 14 0c0-4-5-8-7-12ZM9 14q0 3 3 3',
+ heat:'M6 20c4-5-4-10 0-15M12 18c4-5-4-10 0-15M18 20c4-5-4-10 0-15',
+ check:'M4 13l5 5L20 6',pause:'M8 5v14m8-14v14',play:'M7 4v16l12-8-12-8Z',
+ off:'M12 2v9m-5-6a9 9 0 1 0 10 0',alert:'M10 4a2.3 2.3 0 0 1 4 0l8 14a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3L10 4ZM12 9v5m0 3v.2',
+ detect:'M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM17 17l4 4',wifi:'M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0M9 16a5 5 0 0 1 6 0M12 20h.01',
+ air:'M2 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 0-3-3M3 16h10a3 3 0 1 1-3 3',
+ tap:'M9 14V5a2 2 0 0 1 4 0v7-3l5 2a4 4 0 0 1 3 4l-2 6H9l-6-7a2 2 0 0 1 3-2l3 2M4 7a7 7 0 0 1 2-5m10 0a7 7 0 0 1 2 5',
+ spin:'M12 12c0-4 6-4 6 1 0 8-14 7-14-2a8 8 0 0 1 16 0c0 6-3 10-9 10',
+};
+function icon(k){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
+const circle=(x,y,r,c,attr='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" '+attr+'/>'
+const rect=(x,y,w,h,r,c,attr='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" '+attr+'/>'
+const path=(d,c,attr='')=>'<path d="'+d+'" fill="'+c+'" '+attr+'/>'
+const line=(d,c,w=1,attr='')=>path(d,'none','stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" '+attr)
+const group=(x,y,s,svg,attr='')=>'<g transform="translate('+x+' '+y+') scale('+s+')" '+attr+'>'+svg+'</g>'
+const svg=(w,h,cls,body)=>'<svg viewBox="0 0 '+w+' '+h+'" class="'+cls+'" aria-hidden="true">'+body+'</svg>'
+const grad=(id,colors,coords='x1="0" x2="1" y1="0" y2="1"')=>'<linearGradient id="'+id+'" '+coords+'>'+colors.map((c,i)=>'<stop offset="'+i/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</linearGradient>'
+const paint=id=>'url(#'+id+')'
+document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+${grad('shell',['#858e9a','#c0c6ce','#b0b8c2','#929ca9','#76808f'])}
+${grad('metal',['#d5dfe6','#f3f6f7','#a1b1c6','#535f6e','#253046','#738291','#dbe7f0'])}
+${grad('face',['#636b74','#444b53','#575e68','#39404b','#363d47'],'x1="0" x2="1" y1="0" y2=".3"')}
+${grad('panel',['#2d3742','#111824','#2e353f','#171d26'])}
+${grad('black',['#182334','#4a5766','#18202b','#090d16'])}
+${grad('glass',['#516278','#17273b','#152334','#0e1929'])}
+${grad('orange',['#875745','#502739','#3b2438','#291f31'])}
+${grad('cloth1',['#9ff4f8','#49cde7','#2698d7'])}
+${grad('cloth2',['#61ceff','#3399f2','#1554c0'])}
+${grad('cloth3',['#ffdd8d','#ffae4f','#e55e26'])}
+${grad('cloth4',['#ffc199','#ff8a62','#e44a46'])}
+${grad('cloth5',['#f5f9ff','#a3ccff','#8d99f0'])}
+${grad('ceramic',['#f7f9fa','#d3e1e9','#bdc8d3'])}
+${grad('leaves',['#8abf88','#498b77','#166562'])}
+${grad('linen',['#ffefd0','#e8b880','#b07946'])}
+${grad('plank',['#fad29e','#e7af75','#c89462'])}
+<radialGradient id="tint"><stop offset="0" stop-color="#081320" stop-opacity=".85"/><stop offset=".55" stop-color="#0c1726" stop-opacity=".71"/><stop offset="1" stop-color="#172233" stop-opacity=".15"/></radialGradient>
+<radialGradient id="shade"><stop offset=".69" stop-color="#0a1220" stop-opacity="0"/><stop offset="1" stop-color="#061123" stop-opacity=".52"/></radialGradient>
+<linearGradient id="light" x1="0" y1="0" x2="1" y2=".6"><stop stop-color="#fff" stop-opacity=".61"/><stop offset=".54" stop-color="white" stop-opacity=".08"/><stop offset="1" stop-color="white" stop-opacity=".02"/></linearGradient>
+<clipPath id="window"><circle r="28"/></clipPath>
+<pattern id="tiles" width="18" height="13" patternUnits="userSpaceOnUse"><rect width="18" height="13" fill="var(--sky)" stroke="var(--tile)" stroke-width="1"/></pattern>
+<pattern id="wicker" width="5" height="4" patternUnits="userSpaceOnUse"><path d="M.6 1H3M2.6 3H5" stroke="#925633" stroke-width="1.3" stroke-linecap="round" opacity=".58"/></pattern>
+</defs></svg>`)
+
+function drum(m,dial=false){
+  const dry=m.k==='d', hot=dry&&m.phase!=='Cooling', on=m.active, moving=on&&m.phase!=='Paused';
+  const base=hot?'orange':'glass';
+  const inside = on ? `
+    <g class="${moving?'cycle'+(dry?' toss':''):''}" style="animation-delay:-.19s">
+    ${path('M-25 16 Q-30 -3 -20 -10 C-14 -17 -11 -3 -4 -4 Q8 -8 12 3 L17 23 Z',paint(hot?'cloth4':'cloth5'))}
+    ${path('M-23 4Q-16 -10 -9 0T7 -2L11 7Z','#fff','opacity=".32"')}
+    ${path('M1 7Q5 -8 12 -11C18 -17 23 -4 28 1V26H-2L-5 15Z',paint(hot?'cloth3':'cloth1'))}
+    ${path('M5 10Q16 -12 23 0 Q15 -4 14 8Z','#fff','opacity=".39"')}
+    ${path('M-29 12 Q-20 -5 -8 5 Q6 20 17 10 L31 8V29H-24Z',paint(hot?'cloth5':'cloth2'))}
+    ${path('M-17 2Q-8 9 -3 13Q-14 17 -17 2Z','#fff','opacity=".29"')}
+    ${path('M-28 15Q-18 25 -4 18C7 9 10 5 19 13Q23 19 31 16V35H-27Z',paint(hot?'cloth3':'cloth1'))}
+    ${path('M-21 25Q-6 28 0 17Q10 10 14 19T34 11V33H-21Z',paint(hot?'cloth4':'cloth2'))}
+    </g>
+    ${dry?`<g class="${moving?'heat':''}">${[-8,0,8].map(x=>line(`M${x} -8c4 -5 -4 -8 0 -12`,hot?'#ffcd85':'#ceebff',1.8)).join('')}</g>`:`
+    <g class="${moving?'shimmer':''}">
+    ${path('M-40 7 Q-27 2 -12 9 T14 8T40 8V32H-40Z','#0aa5ed','opacity=".36"')}
+    ${line('M-40 7Q-27 2 -12 9T14 8T40 8','#b9efff',1.3)}
+    </g>
+    ${[[-15,-4,2.1],[-5,1,1.3],[6,-4,2.7],[15,-4,1.4],[2,4,1.6],[-8,-10,2],[13,-13,1.65]].map(([x,y,r],i)=>circle(x,y,r,'#aeecffa3',`class="${moving?'bubble':''}" stroke="#d7f6ff" stroke-width=".75" style="animation-delay:-${(i*.8+.35)%3}s"`)).join('')}`}
+    ` : `${circle(0,0,21,'#263448','stroke="#425268" stroke-width="1"')}
+        ${circle(0,0,16,'#192333')}
+        ${Array.from({length:12},(_,i)=>circle(0,19,1,'#84909e55',`transform="rotate(${i*30})"`)).join('')}`;
+  return `
+  ${circle(0,1.3,36,'#09121e55')}
+  ${circle(0,0,35.6,paint('metal'))}
+  ${circle(0,0,34.4,paint('black'))}
+  ${circle(0,0,32,'#091522')}
+  ${circle(0,0,30,paint('metal'))}
+  ${circle(0,0,29,paint('black'))}
+  ${circle(0,0,28,paint(on?base:'glass'))}
+  <g clip-path="url(#window)">${inside}
+    ${circle(0,0,28,paint('shade'))}
+    ${path('M-30 -30H20Q-2 2 -30 11Z',paint('light'),'opacity=".73"')}
+    ${path('M-25 8Q0 -7 17 -28L24 -29Q3 -3 -25 11Z','#eff9ff1a')}
+    ${dial?circle(0,0,28,paint('tint')):''}
+  </g>
+  ${line('M-20 -15Q-15 -22 -7 -23','#fff9',1.5)}
+  ${line('M19 16Q12 23 4 24','#fff5',1)}
+  ${dial?circle(0,0,32.1,'none','stroke="var(--pop)" stroke-width="2.1"'):''}
+  `
+}
+function machine(m){
+ const dry=m.k==='d',screen=m.phase==='Standby'||m.active||m.kind==='good'||m.kind==='fault'||m.kind==='hold',
+ color=screen?(m.kind==='fault'?'#ff6875':dry?'#ffca91':'#86e0ff'):'#758398'
+ const digits=m.t!=null?Math.floor(m.t/60)+':'+String(m.t%60).padStart(2,'0'):m.kind==='good'?'End':m.kind==='fault'?'!':screen?'– –':''
+ return `
+  ${rect(5,107,13,6,2,'#192739')+rect(82,107,13,6,2,'#192739')}
+  ${rect(-.6,.6,101.2,110,5.6,'#14283d55')}
+  ${rect(0,0,100,110,5,paint('shell'))}
+  ${rect(.8,.9,98.4,108.2,4.2,paint('face'))}
+  ${path('M1 5Q1 1 5 1H95Q99 1 99 5V20H1Z',paint('panel'))}
+  ${rect(4,4,28,12,1.7,'#525e6960','stroke="#aabacc66" stroke-width=".7"')}
+  ${rect(11,6,14,1.8,.8,'#111a29')}
+  ${circle(50,10.5,9.3,'#0b1725')+circle(50,10,8.5,paint('metal'))+circle(50,10,7,paint('black'))}
+  ${line('M50 4.3v2',color,1.5)}
+  ${circle(37,10.8,1.3,color)}
+  ${rect(63,5,23,11,1.5,'#0d151e')}
+  <text font-family="monospace" font-size="7.5" font-weight="bold" letter-spacing=".25" x="74.5" y="13" text-anchor="middle" fill="${color}">${digits}</text>
+  ${path('M90 8l4 2.5L90 13Z',color)}
+  ${line('M1 20.1H99','#0c192570',1)+line('M1 21H99','#ffffff35',.7)}
+  ${group(50,60,.994,drum(m))}
+  ${dry?line('M1 99H99M41 102H59','#182333ad',1.2)+line('M2 100H98','#ffffff40',.7):
+      rect(76,93,17,11,1.9,'none','stroke="#1c2a3a99" stroke-width=".9"')+line('M81 95H88','#15202e',1)}
+  ${line('M3 107H97','#101f2d66',1.6)}
+  ${line('M1.5 5Q1.5 1 5 1H94','#fff6',.8)}
+  `
+}
+const unit=m=>svg(100,114,'unit',machine(m))
+function plant(){
+ return `
+ ${line('M0 0Q-3 -18 -14 -21M1 0Q4 -22 13 -25M0 0Q1 -20 -2 -32','#2d7063',1.3)}
+ ${[[-4,-27,-29,1],[9,-23,41,.93],[-11,-16,-56,1.05],[1,-15,11,.95],[9,-9,59,1.1],[-9,-5,-73,.9]].map(([x,y,t,s],i)=>group(x,y,s,`<g transform="rotate(${t})">
+ ${path('M0 5C-10 2 -6 -11 0 -14Q11 -5 0 5Z',i%2?'#3e8974':paint('leaves'))}
+ ${line('M0 5V-8M0 -3L-3 -6M0 0L3 -4','#deeda052',.7)}</g>`)).join('')}
+ ${path('M-10 0H10L8 13Q8 16 4 16H-4Q-8 16 -8 13Z',paint('ceramic'))}
+ ${rect(-11,-1,22,4,1.3,'#f8f6e8')}
+ `
+}
+function towels(){
+ return ['#de9345','#fff4d6','#59a897'].map((col,i)=>group(i%2?-1:0,-i*6,1,rect(-15,0,30,6.6,3,col)+rect(8,0,4,6,.5,'#fffae699')+line('M-10 5H12','#49382222',1.5))).join('')
+}
+function basket(){
+ return `
+ ${path('M-20 1Q-19 -9 -12 -6Q-3 -16 3 -8Q14 -9 19 0Z',paint('cloth5'))}
+ ${path('M-13 0Q-12 -4 -4 -5Q8 -14 12 -4L18 1Z','#fff3dc')}
+ ${path('M-21 0H21L17 23Q16 25 12 25H-12Q-16 25 -17 23Z',paint('linen'))}
+ ${path('M-21 0H21L17 23Q16 25 12 25H-12Q-16 25 -17 23Z',paint('wicker'))}
+ ${rect(-22,-1.7,44,4,1.8,'#efbd82')}
+ ${rect(-6,4,12,4,2,'#9b6946')}
+ ${path('M-17 0Q-15 -10 -8 -6Q-4 -5 -6 3L-7 14Q-14 16 -18 13Z',paint('cloth2'))}
+ ${line('M-17 11Q-14 14 -8 12','#ceebff',1.2)}
+ `
+}
+function bottle(x,c,s){
+ return group(x,24,s,rect(-2,-18,4,4,.9,'#49647c')+path('M-2 -15H2Q2 -12 5 -10V-1Q5 0 4 0H-4Q-5 0 -5 -1V-10Q-2 -12 -2 -15Z',c)+rect(-3.6,-9,7.2,6,1,'#fafffaac')+line('M-1 -7H2','#668494',1))
+}
+function roomArt(arr){
+ return svg(360,125,'roomArt',`
+ ${rect(0,0,360,125,0,paint('tiles'))}
+ <g style="opacity:var(--sun)">${path('M0 0H107L0 84ZM129 0H179L24 118H0V99Z','#fffceb')}</g>
+ ${rect(0,114,360,12,0,'var(--bench)')}
+ ${rect(0,25,360,8,2,'#0a1c3133')}
+ ${rect(0,24,360,5,0,'var(--trim)')}
+ ${rect(0,23,360,4,0,'var(--shelf)')}
+ ${line('M0 23.5h360','#ffeed185',1)}
+ <g style="opacity:var(--show)">
+ ${group(23,16,.47,plant())}
+ ${group(49,18,.82,towels())}
+ 
+ ${group(176,23,1,
+    rect(-13,-21,25,21,.8,'#946d50')+rect(-11.5,-19.5,22,18,.3,'#fef5de')+
+    rect(-10,-18,19,15,0,'#a5d6e5')+circle(2,-13,3.8,'#ffd57b')+
+    path('M-10 -3V-11Q-2 -10 3 -3Z','#598e90')+path('M-9 -3Q2 -12 9 -10V-3Z','#468382')+
+    rect(9,-9,10,9,1,'#c36e51')+rect(8,-11,12,3,1,'#e38d5e')+
+    line('M14 -10l1 -9m-1 6l-4 -4m5 3l4 -3','#44815b',1.8))}
+ ${bottle(292,'#699fc1',.84)+bottle(304,'#f5a454',1.18)+bottle(316,'#8dc1aa',.96)}
+ ${rect(326,11,16,12,3,'#eee8df')+rect(325,10,18,3,1,'#bb7951')+rect(330,15,8,4,1,'#efc791')}
+ </g>
+ ${[90,270].map(x=>`<ellipse cx="${x}" cy="120" rx="46" ry="3" fill="#192b3a42"/>`).join('')}
+ ${group(50,30,.8,machine(arr[0]))}
+ ${group(230,30,.8,machine(arr[1]))}
+ <g style="opacity:var(--show)">
+ ${group(24,103,.97,plant())}
+ ${group(180,95,.97,basket())}
+ ${group(333,113,.93,towels())}
+ ${group(332,98.8,.59,rect(-15,-16,30,20,2,'#dca460')+rect(-15,-16,30,20,2,paint('wicker'))+rect(-16,-17,32,4,1.3,'#edc28b')+rect(-5,-11,10,4,1.8,'#ac713f'))}
+ </g>
+ ${line('M0 124h360','#1a2e3a18',1)}
+ `)
+}
+const query=new URLSearchParams(location.search);
+const options=[
+ {title:'Laundry room',key:'A',text:'A miniature laundry room. See the phase, programme and timing for both machines in one scene.'},
+ {title:'Twin dials',key:'B',text:'Two independent tiles. The time left sits inside each drum, with the current phase just below it.'},
+ {title:'Compact rows',key:'C',text:'Programme, settings and timing in two rows. Try Quiet to see them collapse into one.'}
+]
+const w={k:'w',label:'Washer',model:'F4X7011TBB',phase:'Washing',course:'Cotton',ico:'drop',t:38,kind:'',active:true,detail:'40 °C · 1400 rpm',remote:'On'}
+const d={k:'d',label:'Dryer',model:'RHX7010TBB',phase:'Drying',course:'Mixed Fabric',ico:'heat',t:65,kind:'',active:true,detail:'Cupboard',remote:'On'}
+const silent={t:null,active:false,remote:null,detail:'',course:'',phase:'Quiet',kind:'dim',ico:'wifi',word:'Off',note:'Last power'}
+const scenarios={
+ 'Running':[w,d],
+ 'Sensing':[{...w,phase:'Sensing',ico:'detect',t:null,word:'Sensing',note:'No ETA'}, {...d,phase:'Standby',ico:'off',active:false,remote:'Off',t:null,word:'Ready',note:'Idle'}],
+ 'Paused':[{...w,phase:'Paused',ico:'pause',kind:'hold',t:24},{...d,phase:'Cooling',ico:'air',kind:'cool',t:4}],
+ 'Finished':[{...w,phase:'Spinning',ico:'spin',t:5},{...d,t:null,active:false,detail:'',phase:'Done',kind:'good',ico:'check',word:'Finished',note:'18:39',remote:'Off'}],
+ 'Quiet':[{...w,...silent,last:'18:13'},{...d,...silent,last:'18:08'}],
+ 'Alert':[{...w,...silent,kind:'dim',phase:'Offline',ico:'alert',word:'Offline',last:'17:52',note:'No data'}, {...d,phase:'Error',t:null,active:false,detail:'',ico:'alert',kind:'fault',word:'Check panel',note:'Code 17',remote:null}]
+}
+let choice=Object.hasOwn(scenarios,query.get('state'))?query.get('state'):'Running'
+let mode=query.get('mode')==='dark'?'dark':'light'
+let paused=!!query.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches
+const selected=v=>scenarios[choice][v]
+const kind=m=>`machine ${m.k} ${m.kind}`
+const chip=m=>`<span class="chip">${icon(m.ico)}${m.phase}</span>`
+const title=m=>`<span class="cellTitle"><span class="name">${m.label}</span>${chip(m)}</span>`
+function time(m){
+ if(m.phase==='Sensing')return '<span class="time word">Estimating</span>'
+ if(m.t==null) return `<span class="time word">${m.word}</span>`
+ const h=Math.floor(m.t/60),n=m.t%60
+ return `<span class="time">${h?`<span>${h}</span><small>h</small>`:''}<span>${h?String(n).padStart(2,'0'):n}</span><small>${h?'m':'min'}</small></span>`
+}
+const fmt=t=>String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0')
+function eta(m,tile=false){
+ let str=m.note
+ if(m.t!=null)str=m.phase==='Paused'?'On hold':(tile?'Est. ':'')+fmt(18*60+42+m.t)
+ if(m.kind==='good'&&tile)str='At '+str
+ if(m.phase==='Quiet')str=tile?'Last report '+m.last:'Last power'
+ return `<span class="eta">${(!m.note&&m.phase!=='Paused'||m.kind==='good')?icon('clock'):''}${str}</span>`
+}
+const program=m=>m.course || (m.phase==='Quiet'?'Connected':'No connection')
+function summary(m,layout){
+ if(m.phase==='Quiet')return 'Last report '+m.last
+ if(m.phase==='Offline')return 'Last seen '+m.last
+ if(m.phase==='Error')return m.course
+ const detail=layout==='row' ?m.detail:(m.k==='w'&&m.detail?m.detail.split(' · ')[0]:'')
+ return program(m)+(detail?' · '+detail:'')
+}
+const attrs=m=>`type="button" data-device="${m.k}" aria-label="View sample details for ${m.label} · ${m.phase}"`
+function scene(pair){
+ return `<div class="room card">${roomArt(pair)}<div class="pair">${pair.map(m=>`<button ${attrs(m)} class="${kind(m)}">${title(m)}<span class="sub trim">${summary(m)}</span><span class="readout">${time(m)}${eta(m)}</span></button>`).join('')}</div></div>`
+}
+function dials(pair){
+ return `<div class="twins">${pair.map(m=>`<button ${attrs(m)} class="tile card ${kind(m)}">
+ <span class="circle-head"><span class="name">${m.label}</span>${icon('chevron')}</span>
+ <div class="dial">${svg(74,74,'',group(37,36.5,1,drum(m,true)))}
+ <div class="dialText">${m.t==null?icon(m.ico):''}${m.phase==='Quiet'?'<span class="time word">Quiet</span>':m.phase==='Sensing'?'<span class="time word">Sensing</span>':time(m)}${m.t!=null?`<span class="phase">${m.phase}</span>`:''}</div></div>
+ <span class="sub trim">${m.phase==='Quiet'?'Last power · Off':m.phase==='Offline'?'Disconnected':m.phase==='Error'?'Dryer error':program(m)}</span>${eta(m,true)}
+ </button>`).join('')}</div>`
+}
+function rows(pair){
+ if(pair.every(m=>m.phase==='Quiet'&&m.word==='Off')){
+   return `<div class="quiet card">${pair.map(m=>`<button ${attrs(m)} class="${kind(m)}" title="Quiet · Last report ${m.last}">${unit(m)}<span><span class="name">${m.label}${icon('wifi')}</span><span class="sub">Off at ${m.last}</span></span></button>`).join('')}</div>`
+ }
+ return `<div class="rows card">${pair.map(m=>`<button ${attrs(m)} class="${kind(m)}">
+ ${unit(m)}<span style="min-width:0">${title(m)}<span class="sub trim">${summary(m,'row')}</span></span>
+ <span class="rowTime">${time(m)}${eta(m)}</span></button>`).join('')}</div>`
+}
+function motion(){
+ root.classList.toggle('freeze',paused)
+ $('#motion').innerHTML=icon(paused?'play':'pause')+(paused?'Play animation':'Pause animation')
+}
+function theme(){
+ root.dataset.mode=mode
+ $('#theme').innerHTML=['light','dark'].map((m,i)=>`<button aria-label="${m} theme" title="${m} theme" aria-pressed="${mode===m}" data-mode="${m}">${icon(i?'moon':'sun')}</button>`).join('')
+}
+function measure(){
+ document.querySelectorAll('.preview').forEach(p=>{
+ const b=p.children[1].getBoundingClientRect()
+ p.querySelector('.size').textContent=Math.round(b.width)+' × '+Math.round(b.height)+' px'
+ })
+}
+function draw(){
+ const pair=scenarios[choice]
+ $('#scenes').innerHTML=Object.keys(scenarios).map(v=>`<button aria-pressed="${v===choice}" data-state="${v}">${v}</button>`).join('')
+ $('#stamp').innerHTML=icon('clock')+' Sample data · 18:42'
+ $('#gallery').innerHTML=options.map(({title,key,text},i)=>`<article class="preview"><div class="heading"><h2 class="title"><span class="letter">${key}</span>${title}</h2><span class="size"></span></div>${[scene,dials,rows][i](pair)}<p class="desc">${i===2&&choice==='Quiet'?'Both connected and last reported off. The two rows collapse until a programme starts or a machine needs attention.':text}</p></article>`).join('')
+ $('#hint').innerHTML=icon('tap')+' Tap any machine for sample details. These previews are offline.'
+ measure()
+}
+function detail(i){
+ const m=selected(i), quiet=m.phase==='Quiet', offline=m.phase==='Offline', error=m.phase==='Error'
+ const values=quiet||offline ? [['Connection',quiet?'Quiet · Connected':'Disconnected'],['Last reported power','Off'],['Last report',m.last],['Last cycle alert',i?'End · 18:07':'None']] :
+ [['Programme',m.course],...(m.detail?(i?[['Dry level','Cupboard'],['Dry mode','Efficiency'],['Damp Alert','Off'],['Anti Crease','On']]:[['Temperature','40 °C'],['Spin','1400 rpm'],['Rinse','Rinse+'],['Soil','Medium'],['Steam · TurboWash · Pre Wash','Off']]):[]),
+ ...(error?[['Error code','17'],['Last alert','Error · 18:41']]:[['Remote Start',m.remote]]),['Last report','18:42']]
+ const note=quiet?'The module is connected. Off was the last power reading. There is no fresh report.':offline?'Live status is unavailable. The last report is historical.':error?'Check the appliance display for the fault details.':m.phase==='Paused'?'The countdown is paused. A new finish estimate will appear after the cycle resumes.':m.t!=null?'Finish time is estimated from the reported minutes left. It can change as the programme runs.':m.kind==='good'?'The dryer reported the end of the cycle.':m.phase==='Standby'?'The dryer is on and waiting to start.':'The washer is sensing the load. Timing will appear when it reports an estimate.'
+ const modal=$('#detail')
+ modal.innerHTML=`<div class="detail ${kind(m)}">
+ <div class="dialogHead">${unit(m)}<div><h2 id="device">${m.label}</h2><p class="sub">LG ${m.model}</p></div><button class="x" aria-label="Close preview" data-close>${icon('close')}</button></div>
+ <div class="summary"><span class="label">${icon(m.ico)}${m.phase}</span><div style="text-align:right">${time(m)}<p class="sub">${eta(m,true)}</p></div></div>
+ <p class="note">${note}</p>
+ <div>${values.map(([k,v])=>`<div class="dataRow"><span class="sub">${k}</span><strong>${v}</strong></div>`).join('')}</div>
+ <button class="dialogFoot" data-close>Close preview</button></div>`
+ modal.showModal()
+}
+document.addEventListener('click',ev=>{
+ const btn=ev.target.closest('button')
+ if(!btn){if(ev.target===$('#detail'))$('#detail').close();return}
+ const a=btn.dataset
+ if(a.state){choice=a.state;draw();$('#scenes [aria-pressed=true]').focus({preventScroll:true})}
+ if(a.mode){mode=a.mode;theme();$('#theme [aria-pressed=true]').focus({preventScroll:true})}
+ if(btn.id==='motion'){paused=!paused;motion()}
+ if(a.device)detail(a.device==='d'?1:0)
+ if('close' in a)$('#detail').close()
+})
+if(query.has('sheet'))document.body.classList.add('sheet')
+theme();motion();draw();addEventListener('resize',measure);document.fonts.ready.then(measure)
+</script></body></html>

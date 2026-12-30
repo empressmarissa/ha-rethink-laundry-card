@@ -1,0 +1,16 @@
+.local/
+.ha-private/
+.env
+.env.*
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+test-results/
+playwright-report/
+.DS_Store
+*.log
+card-live-*.json
+card-readings-*.json
+diagnostics*.json
+secrets.yaml

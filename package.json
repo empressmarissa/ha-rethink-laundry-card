@@ -1,0 +1,16 @@
+{
+  "name": "rethink-laundry-card",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A Home Assistant dashboard card for Rethink Laundry washer and dryer controls",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "blueprints": "python3 -B -m laundry_card.blueprints",
+    "test": "node tests/card.cjs && python3 -B -m unittest discover",
+    "test:card": "node tests/card.cjs",
+    "test:schedules": "python3 -B -m unittest discover"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

@@ -1,0 +1,601 @@
+blueprint:
+  name: Rethink Laundry start washer
+  description: Local scheduled washer start. Restore settings only after an observed armed sleep. No late starts
+    or retries. Use a dedicated text helper (255 characters) and the same washer entities as the Rethink Laundry
+    Card. Enable Remote Start on the panel.
+  domain: automation
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    booking:
+      name: Schedule helper
+      input:
+        plan:
+          name: Plan
+          selector:
+            entity:
+              filter:
+              - domain: input_text
+    readings:
+      name: Reported values
+      input:
+        status:
+          name: Status
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        course:
+          name: Course
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        last_report:
+          name: Last report
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        last_power:
+          name: Last power
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        verification:
+          name: Verification
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        result:
+          name: Result
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        connection:
+          name: Connection
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        power:
+          name: Power
+          selector:
+            entity:
+              filter:
+              - domain: binary_sensor
+        remote_start:
+          name: Remote start
+          selector:
+            entity:
+              filter:
+              - domain: binary_sensor
+        temp:
+          name: Temp
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        spin:
+          name: Spin
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        soil:
+          name: Soil
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        rinse:
+          name: Rinse
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        turbo_wash:
+          name: Turbo wash
+          selector:
+            entity:
+              filter:
+              - domain: binary_sensor
+        pre_wash:
+          name: Pre wash
+          selector:
+            entity:
+              filter:
+              - domain: binary_sensor
+        steam:
+          name: Steam
+          selector:
+            entity:
+              filter:
+              - domain: binary_sensor
+    options:
+      name: Selections and delay
+      input:
+        target_course:
+          name: Target course
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_temp:
+          name: Target temp
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_spin:
+          name: Target spin
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_soil:
+          name: Target soil
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_rinse:
+          name: Target rinse
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_steam:
+          name: Target steam
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_turbo:
+          name: Target turbo
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_prewash:
+          name: Target prewash
+          selector:
+            entity:
+              filter:
+              - domain: select
+        delay:
+          name: Delay
+          selector:
+            entity:
+              filter:
+              - domain: number
+    controls:
+      name: Appliance buttons
+      input:
+        power_on:
+          name: Power on
+          selector:
+            entity:
+              filter:
+              - domain: button
+        apply_settings:
+          name: Apply settings
+          selector:
+            entity:
+              filter:
+              - domain: button
+        start:
+          name: Start
+          selector:
+            entity:
+              filter:
+              - domain: button
+variables:
+  ref_plan: !input 'plan'
+  ref_status: !input 'status'
+  ref_course: !input 'course'
+  ref_last_report: !input 'last_report'
+  ref_verification: !input 'verification'
+  ref_connection: !input 'connection'
+  ref_power: !input 'power'
+  ref_remote_start: !input 'remote_start'
+  ref_start: !input 'start'
+  ref_target_course: !input 'target_course'
+  ref_target_temp: !input 'target_temp'
+  ref_target_spin: !input 'target_spin'
+  ref_target_soil: !input 'target_soil'
+  ref_target_rinse: !input 'target_rinse'
+  ref_target_steam: !input 'target_steam'
+  ref_target_turbo: !input 'target_turbo'
+  ref_target_prewash: !input 'target_prewash'
+  ref_delay: !input 'delay'
+  ref_temp: !input 'temp'
+  ref_spin: !input 'spin'
+  ref_soil: !input 'soil'
+  ref_rinse: !input 'rinse'
+  ref_turbo_wash: !input 'turbo_wash'
+  ref_pre_wash: !input 'pre_wash'
+  ref_steam: !input 'steam'
+  ref_last_power: !input 'last_power'
+  ref_power_on: !input 'power_on'
+  ref_result: !input 'result'
+  ref_apply_settings: !input 'apply_settings'
+mode: single
+triggers:
+- trigger: time_pattern
+  seconds: '0'
+- trigger: state
+  entity_id:
+  - !input 'remote_start'
+  - !input 'power'
+  - !input 'status'
+  - !input 'verification'
+  - !input 'course'
+  - !input 'temp'
+  - !input 'spin'
+  - !input 'soil'
+  - !input 'rinse'
+  - !input 'steam'
+  - !input 'turbo_wash'
+  - !input 'pre_wash'
+  to: null
+  for:
+    seconds: 2
+conditions:
+- condition: template
+  value_template: '{{ states(ref_plan)[:2] in [''A|'',''W|'',''Q|'',''R|''] }}'
+actions:
+- variables:
+    ticket: '{{ states(ref_plan) }}'
+    due: '{{ ticket.split(''|'')[1] | int(0) if ''|'' in ticket else 0 }}'
+    armed: '{{ as_timestamp(states[ref_plan].last_changed, 0) if has_value(ref_plan) else 0 }}'
+- condition: template
+  value_template: '{{ states(ref_plan) == ticket and due | int(0) > 0 }}'
+- choose:
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger is defined and trigger.platform | default('''') == ''time_pattern'' and as_timestamp(now())
+        >= due | int(0) }}'
+    sequence:
+    - condition: template
+      value_template: '{{ states(ref_plan) == ticket and due | int(0) > 0 and as_timestamp(now()) >= due | int(0)
+        }}'
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''S|'' ~ due }}'
+    - condition: template
+      value_template: '{{ states(ref_plan) == ''S|'' ~ due }}'
+    - condition: template
+      value_template: "{{ (trigger is defined and trigger.platform | default('') == 'time_pattern') and\n   (due\
+        \ | int(0) > 0 and due | int(0) % 60 == 0) and\n   (0 <= as_timestamp(now()) - due | int(0) < 15) and\n\
+        \   (0 < due | int(0) - armed | float(0) < 180000) and\n   (ticket[:2] in ['A|','W|'] and ticket[2:] ==\
+        \  (due | int(0)) ~ '|' ~ ([states(ref_course), states(ref_temp), states(ref_spin), states(ref_soil), states(ref_rinse),\
+        \ states(ref_steam), states(ref_turbo_wash), states(ref_pre_wash)] | join('|'))) and\n   (not is_state(ref_start,'unavailable')\
+        \ and expand(ref_start) | count == 1) and\n   (has_value(ref_course) and states(ref_course) not in ['Drum\
+        \ clean','Drum Care']) and\n   (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0) <= 45)\
+        \ and\n   (expand([ref_status, ref_power, ref_connection, ref_remote_start, ref_verification, ref_course,\
+        \ ref_temp, ref_spin, ref_soil, ref_rinse, ref_steam, ref_turbo_wash, ref_pre_wash]) | count == 13) and\n\
+        \   ((expand([ref_status, ref_power, ref_connection, ref_remote_start, ref_verification, ref_course, ref_temp,\
+        \ ref_spin, ref_soil, ref_rinse, ref_steam, ref_turbo_wash, ref_pre_wash]) | map(attribute='last_changed')\
+        \ | map('as_timestamp') | max) <= armed | float(0)) and\n   ('unavailable' not in (expand([ref_status, ref_power,\
+        \ ref_connection, ref_remote_start, ref_verification, ref_course, ref_temp, ref_spin, ref_soil, ref_rinse,\
+        \ ref_steam, ref_turbo_wash, ref_pre_wash]) | map(attribute='state') | list)) and\n   (is_state(ref_power,'on'))\
+        \ and\n   (is_state(ref_connection,'Connected')) and\n   (is_state(ref_remote_start,'on')) and\n   (is_state(ref_verification,'Verified'))\
+        \ and\n   (is_state(ref_status,'Standby')) and\n   (is_state(ref_target_course,'Automatic')) and\n   (is_state(ref_target_temp,'Automatic'))\
+        \ and\n   (is_state(ref_target_spin,'Automatic')) and\n   (is_state(ref_target_soil,'Automatic')) and\n\
+        \   (is_state(ref_target_rinse,'Automatic')) and\n   (is_state(ref_target_steam,'Automatic')) and\n   (is_state(ref_target_turbo,'Automatic'))\
+        \ and\n   (is_state(ref_target_prewash,'Automatic')) and\n   (states(ref_delay) | float(-1) == 0) }}"
+    - action: button.press
+      target:
+        entity_id: !input 'start'
+    - condition: template
+      value_template: '{{ states(ref_plan) == ''S|'' ~ due }}'
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''D|'' ~ due }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger is defined and trigger.platform | default('''') == ''time_pattern'' and ticket.startswith(''Q|'')
+        and 48 <= due | int(0) - as_timestamp(now()) <= 60 }}'
+    sequence:
+    - condition: template
+      value_template: '{{ states(ref_plan) == ticket and is_state(ref_verification,''Verified'') and is_state(ref_target_course,''Automatic'')
+        and is_state(ref_target_temp,''Automatic'') and is_state(ref_target_spin,''Automatic'') and is_state(ref_target_soil,''Automatic'')
+        and is_state(ref_target_rinse,''Automatic'') and is_state(ref_target_steam,''Automatic'') and is_state(ref_target_turbo,''Automatic'')
+        and is_state(ref_target_prewash,''Automatic'') and states(ref_delay) | float(-1) == 0 and (expand(ref_power_on)|count
+        == 1 and not is_state(ref_power_on,''unavailable'')) and states(ref_last_power) in [''Off'',''Sleep''] and
+        (states(ref_connection) in [''Quiet'',''Connected'']) and (states(ref_remote_start) in [''on'',''unknown''])
+        and (states(ref_power) in [''off'',''unknown'']) and (states(ref_status) in [''Off'',''Sleep'',''unknown''])
+        and 0 < due | int(0) - armed | float(0) < 180000 and due | int(0) % 60 == 0 and ticket.split(''|'') | count
+        == 10 }}'
+    - variables:
+        values_at_booking: '{{ ticket.split(''|'') }}'
+        offered: '{{ ({"AI Wash": ["temp", "spin", "soil", "rinse", "steam"], "Cotton": ["temp", "spin", "soil",
+          "rinse", "steam", "turbo", "prewash"], "Eco 40-60": ["spin", "soil", "rinse", "turbo", "prewash"], "TurboWash
+          39": ["temp", "spin", "soil", "rinse", "steam", "prewash"], "Mixed Fabric": ["temp", "spin", "soil", "rinse",
+          "steam", "turbo", "prewash"], "Quick 14": ["temp", "spin", "soil", "rinse"], "Delicates": ["temp", "spin",
+          "soil", "rinse", "turbo"], "Easy Care": ["temp", "spin", "soil", "rinse", "steam", "turbo", "prewash"],
+          "Hand/Wool": ["temp", "spin", "soil", "rinse"], "Microplastic care": ["temp", "spin", "soil", "rinse"],
+          "Activewear": ["temp", "spin", "soil", "rinse", "turbo"], "Allergy care": ["spin", "soil", "rinse"], "Cold
+          wash": ["spin", "soil", "rinse", "prewash"], "Rinse+Spin": ["spin"], "Spin Only": ["spin"], "Rainy days":
+          ["temp", "spin", "soil", "rinse", "steam", "turbo", "prewash"], "Towels": ["temp", "spin", "soil", "rinse",
+          "steam", "turbo", "prewash"], "Duvet": ["temp", "spin", "soil", "rinse", "turbo"], "Silent wash": ["temp",
+          "spin", "soil", "rinse", "steam", "turbo"], "Baby steam care": ["spin", "soil", "rinse"], "Sleeve hems
+          and collars": ["spin", "soil", "rinse", "steam", "turbo", "prewash"], "Bed sheets": ["temp", "spin", "soil",
+          "rinse", "turbo"], "Down jacket": ["temp", "spin", "soil", "rinse"]}).get(values_at_booking[2], []) }}'
+        want_course: '{{ values_at_booking[2] }}'
+        want_temp: '{{ values_at_booking[3] if ''temp'' in offered else ''Automatic'' }}'
+        want_spin: '{{ values_at_booking[4] if ''spin'' in offered else ''Automatic'' }}'
+        want_soil: '{{ values_at_booking[5] if ''soil'' in offered else ''Automatic'' }}'
+        want_rinse: '{{ values_at_booking[6] if ''rinse'' in offered else ''Automatic'' }}'
+        want_steam: '{{ (values_at_booking[7] | capitalize) if ''steam'' in offered else ''Automatic'' }}'
+        want_turbo: '{{ (values_at_booking[8] | capitalize) if ''turbo'' in offered else ''Automatic'' }}'
+        want_prewash: '{{ (values_at_booking[9] | capitalize) if ''prewash'' in offered else ''Automatic'' }}'
+    - condition: template
+      value_template: '{{ want_course in ["AI Wash", "Cotton", "Eco 40-60", "TurboWash 39", "Mixed Fabric", "Quick
+        14", "Delicates", "Easy Care", "Hand/Wool", "Microplastic care", "Activewear", "Allergy care", "Cold wash",
+        "Rinse+Spin", "Spin Only", "Rainy days", "Towels", "Duvet", "Silent wash", "Baby steam care", "Sleeve hems
+        and collars", "Bed sheets", "Down jacket"] and want_course not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'','''']
+        and want_temp not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'',''''] and want_spin not in
+        [''unknown'',''unavailable'',''Unknown'',''Unavailable'',''''] and want_soil not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'','''']
+        and want_rinse not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'',''''] and want_steam not
+        in [''unknown'',''unavailable'',''Unknown'',''Unavailable'',''''] and want_turbo not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'','''']
+        and want_prewash not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'',''''] }}'
+    - condition: template
+      value_template: '{{ states(ref_plan) == ticket }}'
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''R'' ~ ticket[1:] }}'
+    - condition: template
+      value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and (expand(ref_power_on)|count == 1 and not is_state(ref_power_on,''unavailable''))
+        }}'
+    - action: button.press
+      target:
+        entity_id: !input 'power_on'
+    - wait_template: '{{ is_state(ref_verification,''Verified'') and is_state(ref_connection,''Connected'') and
+        (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0) <= 45) and is_state(ref_power,''on'')
+        and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'') and (expand(ref_start)|count
+        == 1 and not is_state(ref_start,''unavailable'')) and is_state(ref_target_course,''Automatic'') and is_state(ref_target_temp,''Automatic'')
+        and is_state(ref_target_spin,''Automatic'') and is_state(ref_target_soil,''Automatic'') and is_state(ref_target_rinse,''Automatic'')
+        and is_state(ref_target_steam,''Automatic'') and is_state(ref_target_turbo,''Automatic'') and is_state(ref_target_prewash,''Automatic'')
+        and states(ref_delay) | float(-1) == 0 and is_state(ref_result,''Power on confirmed by appliance'') }}'
+      timeout:
+        seconds: 21
+      continue_on_timeout: false
+    - delay:
+        seconds: 2
+    - condition: template
+      value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'') and
+        is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+        <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+        and (expand(ref_start)|count == 1 and not is_state(ref_start,''unavailable'')) and is_state(ref_target_course,''Automatic'')
+        and is_state(ref_target_temp,''Automatic'') and is_state(ref_target_spin,''Automatic'') and is_state(ref_target_soil,''Automatic'')
+        and is_state(ref_target_rinse,''Automatic'') and is_state(ref_target_steam,''Automatic'') and is_state(ref_target_turbo,''Automatic'')
+        and is_state(ref_target_prewash,''Automatic'') and states(ref_delay) | float(-1) == 0 }}'
+    - variables:
+        boot_course: '{{ states(ref_course) }}'
+    - condition: template
+      value_template: '{{ boot_course in [''AI Wash'',want_course] }}'
+    - if:
+      - condition: template
+        value_template: '{{ not (([states(ref_course), states(ref_temp), states(ref_spin), states(ref_soil), states(ref_rinse),
+          states(ref_steam), states(ref_turbo_wash), states(ref_pre_wash)] | join(''|'')) == ticket.split(''|'',
+          2)[2]) }}'
+      then:
+      - condition: template
+        value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'') and
+          is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+          <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+          and due | int(0) - as_timestamp(now()) > 4 }}'
+      - action: select.select_option
+        target:
+          entity_id: !input 'target_course'
+        data:
+          option: '{{ want_course }}'
+      - wait_template: '{{ states(ref_target_course) == want_course and (want_temp == ''Automatic'' or want_temp
+          in (state_attr(ref_target_temp,''options'') or [])) and (want_spin == ''Automatic'' or want_spin in (state_attr(ref_target_spin,''options'')
+          or [])) and (want_soil == ''Automatic'' or want_soil in (state_attr(ref_target_soil,''options'') or []))
+          and (want_rinse == ''Automatic'' or want_rinse in (state_attr(ref_target_rinse,''options'') or [])) and
+          (want_steam == ''Automatic'' or want_steam in (state_attr(ref_target_steam,''options'') or [])) and (want_turbo
+          == ''Automatic'' or want_turbo in (state_attr(ref_target_turbo,''options'') or [])) and (want_prewash
+          == ''Automatic'' or want_prewash in (state_attr(ref_target_prewash,''options'') or [])) }}'
+        timeout:
+          seconds: 5
+        continue_on_timeout: false
+      - if:
+        - condition: template
+          value_template: '{{ want_temp != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_temp'
+          data:
+            option: '{{ want_temp }}'
+      - if:
+        - condition: template
+          value_template: '{{ want_spin != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_spin'
+          data:
+            option: '{{ want_spin }}'
+      - if:
+        - condition: template
+          value_template: '{{ want_soil != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_soil'
+          data:
+            option: '{{ want_soil }}'
+      - if:
+        - condition: template
+          value_template: '{{ want_rinse != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_rinse'
+          data:
+            option: '{{ want_rinse }}'
+      - if:
+        - condition: template
+          value_template: '{{ want_steam != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_steam'
+          data:
+            option: '{{ want_steam }}'
+      - if:
+        - condition: template
+          value_template: '{{ want_turbo != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_turbo'
+          data:
+            option: '{{ want_turbo }}'
+      - if:
+        - condition: template
+          value_template: '{{ want_prewash != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_prewash'
+          data:
+            option: '{{ want_prewash }}'
+      - wait_template: '{{ states(ref_target_course) == want_course and states(ref_target_temp) == want_temp and
+          states(ref_target_spin) == want_spin and states(ref_target_soil) == want_soil and states(ref_target_rinse)
+          == want_rinse and states(ref_target_steam) == want_steam and states(ref_target_turbo) == want_turbo and
+          states(ref_target_prewash) == want_prewash and (expand(ref_apply_settings)|count == 1 and not is_state(ref_apply_settings,''unavailable''))
+          }}'
+        timeout:
+          seconds: 5
+        continue_on_timeout: false
+      - condition: template
+        value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'') and
+          is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+          <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+          and due | int(0) - as_timestamp(now()) > 4 and states(ref_target_course) == want_course and states(ref_target_temp)
+          == want_temp and states(ref_target_spin) == want_spin and states(ref_target_soil) == want_soil and states(ref_target_rinse)
+          == want_rinse and states(ref_target_steam) == want_steam and states(ref_target_turbo) == want_turbo and
+          states(ref_target_prewash) == want_prewash and states(ref_delay) | float(-1) == 0 and states(ref_course)
+          == boot_course }}'
+      - action: button.press
+        target:
+          entity_id: !input 'apply_settings'
+      - wait_template: '{{ is_state(ref_verification,''Verified'') and is_state(ref_connection,''Connected'') and
+          (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0) <= 45) and is_state(ref_power,''on'')
+          and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'') and (expand(ref_start)|count
+          == 1 and not is_state(ref_start,''unavailable'')) and is_state(ref_target_course,''Automatic'') and is_state(ref_target_temp,''Automatic'')
+          and is_state(ref_target_spin,''Automatic'') and is_state(ref_target_soil,''Automatic'') and is_state(ref_target_rinse,''Automatic'')
+          and is_state(ref_target_steam,''Automatic'') and is_state(ref_target_turbo,''Automatic'') and is_state(ref_target_prewash,''Automatic'')
+          and states(ref_delay) | float(-1) == 0 and (([states(ref_course), states(ref_temp), states(ref_spin),
+          states(ref_soil), states(ref_rinse), states(ref_steam), states(ref_turbo_wash), states(ref_pre_wash)]
+          | join(''|'')) == ticket.split(''|'', 2)[2]) and states(ref_result) in [''Course and requested settings
+          match the appliance'',''Course reported. Check each option on the panel''] }}'
+        timeout:
+          seconds: 17
+        continue_on_timeout: false
+    - condition: template
+      value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'') and
+        is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+        <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+        and (expand(ref_start)|count == 1 and not is_state(ref_start,''unavailable'')) and is_state(ref_target_course,''Automatic'')
+        and is_state(ref_target_temp,''Automatic'') and is_state(ref_target_spin,''Automatic'') and is_state(ref_target_soil,''Automatic'')
+        and is_state(ref_target_rinse,''Automatic'') and is_state(ref_target_steam,''Automatic'') and is_state(ref_target_turbo,''Automatic'')
+        and is_state(ref_target_prewash,''Automatic'') and states(ref_delay) | float(-1) == 0 and (([states(ref_course),
+        states(ref_temp), states(ref_spin), states(ref_soil), states(ref_rinse), states(ref_steam), states(ref_turbo_wash),
+        states(ref_pre_wash)] | join(''|'')) == ticket.split(''|'', 2)[2]) and due | int(0) - as_timestamp(now())
+        > 2 }}'
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''A'' ~ ticket[1:] }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger is defined and trigger.platform | default('''') == ''state'' and ticket.startswith(''W|'')
+        and is_state(ref_power,''off'') and states(ref_status) in [''Off'',''Sleep''] and states(ref_last_power)
+        == states(ref_status) and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0) <= 45) and
+        is_state(ref_verification,''Verified'') and is_state(ref_connection,''Connected'') and is_state(ref_remote_start,''on'')
+        and as_timestamp(states[ref_remote_start].last_changed, 0) <= armed | float(0) and is_state(ref_target_course,''Automatic'')
+        and is_state(ref_target_temp,''Automatic'') and is_state(ref_target_spin,''Automatic'') and is_state(ref_target_soil,''Automatic'')
+        and is_state(ref_target_rinse,''Automatic'') and is_state(ref_target_steam,''Automatic'') and is_state(ref_target_turbo,''Automatic'')
+        and is_state(ref_target_prewash,''Automatic'') and states(ref_delay) | float(-1) == 0 }}'
+    sequence:
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''Q'' ~ ticket[1:] }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger is defined and trigger.platform | default('''') == ''state'' and ticket.startswith(''W|'')
+        and not (is_state(ref_verification,''Verified'') and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now())
+        - as_timestamp(states(ref_last_report),0) <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'')
+        and is_state(ref_remote_start,''on'') and (([states(ref_course), states(ref_temp), states(ref_spin), states(ref_soil),
+        states(ref_rinse), states(ref_steam), states(ref_turbo_wash), states(ref_pre_wash)] | join(''|'')) == ticket.split(''|'',
+        2)[2])) }}'
+    sequence:
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''S|'' ~ due }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger is defined and trigger.platform | default('''') == ''state'' and ticket.startswith(''Q|'')
+        and (is_state(ref_power,''on'') or is_state(ref_remote_start,''off'')) }}'
+    sequence:
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''S|'' ~ due }}'
+max_exceeded: silent

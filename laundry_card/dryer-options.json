@@ -1,0 +1,85 @@
+{
+  "AI Dry": [
+    "wrinkle_care"
+  ],
+  "Cotton": [
+    "dry_level",
+    "damp",
+    "wrinkle_care"
+  ],
+  "Eco": [
+    "mode",
+    "dry_level",
+    "damp",
+    "wrinkle_care"
+  ],
+  "TurboDry": [
+    "wrinkle_care"
+  ],
+  "Mixed Fabric": [
+    "mode",
+    "dry_level",
+    "damp",
+    "wrinkle_care"
+  ],
+  "Quick 30": [
+    "wrinkle_care"
+  ],
+  "Delicates": [
+    "wrinkle_care"
+  ],
+  "Easy Care": [
+    "mode",
+    "dry_level",
+    "damp",
+    "wrinkle_care"
+  ],
+  "Wool": [
+    "wrinkle_care"
+  ],
+  "Timed Dry": [
+    "wrinkle_care",
+    "time_dry"
+  ],
+  "Activewear": [
+    "wrinkle_care"
+  ],
+  "Allergy care": [
+    "wrinkle_care"
+  ],
+  "Air Dry": [
+    "wrinkle_care",
+    "time_dry"
+  ],
+  "Super Dry": [
+    "wrinkle_care"
+  ],
+  "Easy Ironing": [
+    "wrinkle_care"
+  ],
+  "Rainy Days": [
+    "wrinkle_care"
+  ],
+  "Towels": [
+    "wrinkle_care"
+  ],
+  "Duvet": [
+    "wrinkle_care"
+  ],
+  "Bedding Refresh": [
+    "wrinkle_care"
+  ],
+  "Warm Air": [
+    "mode",
+    "wrinkle_care",
+    "time_dry"
+  ],
+  "Crease Prevention": [],
+  "Rack Dry": [
+    "wrinkle_care",
+    "time_dry"
+  ],
+  "Down Jacket Refresh": [
+    "wrinkle_care"
+  ]
+}

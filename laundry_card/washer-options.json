@@ -1,0 +1,159 @@
+{
+  "AI Wash": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "steam"
+  ],
+  "Cotton": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "steam",
+    "turbo",
+    "prewash"
+  ],
+  "Eco 40-60": [
+    "spin",
+    "soil",
+    "rinse",
+    "turbo",
+    "prewash"
+  ],
+  "TurboWash 39": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "steam",
+    "prewash"
+  ],
+  "Mixed Fabric": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "steam",
+    "turbo",
+    "prewash"
+  ],
+  "Quick 14": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse"
+  ],
+  "Delicates": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "turbo"
+  ],
+  "Easy Care": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "steam",
+    "turbo",
+    "prewash"
+  ],
+  "Hand/Wool": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse"
+  ],
+  "Microplastic care": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse"
+  ],
+  "Activewear": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "turbo"
+  ],
+  "Allergy care": [
+    "spin",
+    "soil",
+    "rinse"
+  ],
+  "Cold wash": [
+    "spin",
+    "soil",
+    "rinse",
+    "prewash"
+  ],
+  "Rinse+Spin": [
+    "spin"
+  ],
+  "Spin Only": [
+    "spin"
+  ],
+  "Rainy days": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "steam",
+    "turbo",
+    "prewash"
+  ],
+  "Towels": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "steam",
+    "turbo",
+    "prewash"
+  ],
+  "Duvet": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "turbo"
+  ],
+  "Silent wash": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "steam",
+    "turbo"
+  ],
+  "Baby steam care": [
+    "spin",
+    "soil",
+    "rinse"
+  ],
+  "Sleeve hems and collars": [
+    "spin",
+    "soil",
+    "rinse",
+    "steam",
+    "turbo",
+    "prewash"
+  ],
+  "Bed sheets": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse",
+    "turbo"
+  ],
+  "Down jacket": [
+    "temp",
+    "spin",
+    "soil",
+    "rinse"
+  ]
+}

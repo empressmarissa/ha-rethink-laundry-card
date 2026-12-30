@@ -1,0 +1,523 @@
+blueprint:
+  name: Rethink Laundry start dryer
+  description: Local scheduled dryer start. Restore settings only after an observed armed sleep. No late starts
+    or retries. Use a dedicated text helper (255 characters) and the same dryer entities as the Rethink Laundry
+    Card. Enable Remote Start on the panel.
+  domain: automation
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    booking:
+      name: Schedule helper
+      input:
+        plan:
+          name: Plan
+          selector:
+            entity:
+              filter:
+              - domain: input_text
+    readings:
+      name: Reported values
+      input:
+        status:
+          name: Status
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        course:
+          name: Course
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        last_report:
+          name: Last report
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        last_power:
+          name: Last power
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        verification:
+          name: Verification
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        result:
+          name: Result
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        connection:
+          name: Connection
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        power:
+          name: Power
+          selector:
+            entity:
+              filter:
+              - domain: binary_sensor
+        remote_start:
+          name: Remote start
+          selector:
+            entity:
+              filter:
+              - domain: binary_sensor
+        dry_level:
+          name: Dry level
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        dry_mode:
+          name: Dry mode
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+        damp_alert:
+          name: Damp alert
+          selector:
+            entity:
+              filter:
+              - domain: binary_sensor
+        wrinkle_care:
+          name: Wrinkle care
+          selector:
+            entity:
+              filter:
+              - domain: binary_sensor
+        time_dry:
+          name: Time dry
+          selector:
+            entity:
+              filter:
+              - domain: sensor
+    options:
+      name: Selections
+      input:
+        target_course:
+          name: Target course
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_mode:
+          name: Target mode
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_dry_level:
+          name: Target dry level
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_damp:
+          name: Target damp
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_wrinkle_care:
+          name: Target wrinkle care
+          selector:
+            entity:
+              filter:
+              - domain: select
+        target_time_dry:
+          name: Target time dry
+          selector:
+            entity:
+              filter:
+              - domain: select
+    controls:
+      name: Appliance buttons
+      input:
+        power_on:
+          name: Power on
+          selector:
+            entity:
+              filter:
+              - domain: button
+        apply_settings:
+          name: Apply settings
+          selector:
+            entity:
+              filter:
+              - domain: button
+        start:
+          name: Start
+          selector:
+            entity:
+              filter:
+              - domain: button
+variables:
+  ref_plan: !input 'plan'
+  ref_status: !input 'status'
+  ref_course: !input 'course'
+  ref_last_report: !input 'last_report'
+  ref_verification: !input 'verification'
+  ref_connection: !input 'connection'
+  ref_power: !input 'power'
+  ref_remote_start: !input 'remote_start'
+  ref_start: !input 'start'
+  ref_target_course: !input 'target_course'
+  ref_target_mode: !input 'target_mode'
+  ref_target_dry_level: !input 'target_dry_level'
+  ref_target_damp: !input 'target_damp'
+  ref_target_wrinkle_care: !input 'target_wrinkle_care'
+  ref_target_time_dry: !input 'target_time_dry'
+  ref_dry_level: !input 'dry_level'
+  ref_dry_mode: !input 'dry_mode'
+  ref_damp_alert: !input 'damp_alert'
+  ref_wrinkle_care: !input 'wrinkle_care'
+  ref_time_dry: !input 'time_dry'
+  ref_last_power: !input 'last_power'
+  ref_power_on: !input 'power_on'
+  ref_result: !input 'result'
+  ref_apply_settings: !input 'apply_settings'
+mode: single
+triggers:
+- trigger: time_pattern
+  seconds: '0'
+- trigger: state
+  entity_id:
+  - !input 'remote_start'
+  - !input 'power'
+  - !input 'status'
+  - !input 'verification'
+  - !input 'course'
+  - !input 'dry_mode'
+  - !input 'dry_level'
+  - !input 'time_dry'
+  - !input 'damp_alert'
+  - !input 'wrinkle_care'
+  to: null
+  for:
+    seconds: 2
+conditions:
+- condition: template
+  value_template: '{{ states(ref_plan)[:2] in [''A|'',''W|'',''Q|'',''R|''] }}'
+actions:
+- variables:
+    ticket: '{{ states(ref_plan) }}'
+    due: '{{ ticket.split(''|'')[1] | int(0) if ''|'' in ticket else 0 }}'
+    armed: '{{ as_timestamp(states[ref_plan].last_changed, 0) if has_value(ref_plan) else 0 }}'
+- condition: template
+  value_template: '{{ states(ref_plan) == ticket and due | int(0) > 0 }}'
+- choose:
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger is defined and trigger.platform | default('''') == ''time_pattern'' and as_timestamp(now())
+        >= due | int(0) }}'
+    sequence:
+    - condition: template
+      value_template: '{{ states(ref_plan) == ticket and due | int(0) > 0 and as_timestamp(now()) >= due | int(0)
+        }}'
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''S|'' ~ due }}'
+    - condition: template
+      value_template: '{{ states(ref_plan) == ''S|'' ~ due }}'
+    - condition: template
+      value_template: "{{ (trigger is defined and trigger.platform | default('') == 'time_pattern') and\n   (due\
+        \ | int(0) > 0 and due | int(0) % 60 == 0) and\n   (0 <= as_timestamp(now()) - due | int(0) < 15) and\n\
+        \   (0 < due | int(0) - armed | float(0) < 180000) and\n   (ticket[:2] in ['A|','W|'] and ticket[2:] ==\
+        \  (due | int(0)) ~ '|' ~ ([states(ref_course), states(ref_dry_mode), states(ref_dry_level), states(ref_time_dry),\
+        \ states(ref_damp_alert), states(ref_wrinkle_care)] | join('|'))) and\n   (not is_state(ref_start,'unavailable')\
+        \ and expand(ref_start) | count == 1) and\n   (has_value(ref_course) and states(ref_course) not in ['Drum\
+        \ clean','Drum Care']) and\n   (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0) <= 45)\
+        \ and\n   (expand([ref_status, ref_power, ref_connection, ref_remote_start, ref_verification, ref_course,\
+        \ ref_dry_mode, ref_dry_level, ref_time_dry, ref_damp_alert, ref_wrinkle_care]) | count == 11) and\n   ((expand([ref_status,\
+        \ ref_power, ref_connection, ref_remote_start, ref_verification, ref_course, ref_dry_mode, ref_dry_level,\
+        \ ref_time_dry, ref_damp_alert, ref_wrinkle_care]) | map(attribute='last_changed') | map('as_timestamp')\
+        \ | max) <= armed | float(0)) and\n   ('unavailable' not in (expand([ref_status, ref_power, ref_connection,\
+        \ ref_remote_start, ref_verification, ref_course, ref_dry_mode, ref_dry_level, ref_time_dry, ref_damp_alert,\
+        \ ref_wrinkle_care]) | map(attribute='state') | list)) and\n   (is_state(ref_power,'on')) and\n   (is_state(ref_connection,'Connected'))\
+        \ and\n   (is_state(ref_remote_start,'on')) and\n   (is_state(ref_verification,'Verified')) and\n   (is_state(ref_status,'Standby'))\
+        \ and\n   (is_state(ref_target_course,'Automatic')) and\n   (is_state(ref_target_mode,'Automatic')) and\n\
+        \   (is_state(ref_target_dry_level,'Automatic')) and\n   (is_state(ref_target_damp,'Automatic')) and\n \
+        \  (is_state(ref_target_wrinkle_care,'Automatic')) and\n   (is_state(ref_target_time_dry,'Automatic')) }}"
+    - action: button.press
+      target:
+        entity_id: !input 'start'
+    - condition: template
+      value_template: '{{ states(ref_plan) == ''S|'' ~ due }}'
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''D|'' ~ due }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger is defined and trigger.platform | default('''') == ''time_pattern'' and ticket.startswith(''Q|'')
+        and 48 <= due | int(0) - as_timestamp(now()) <= 60 }}'
+    sequence:
+    - condition: template
+      value_template: '{{ states(ref_plan) == ticket and is_state(ref_verification,''Verified'') and is_state(ref_target_course,''Automatic'')
+        and is_state(ref_target_mode,''Automatic'') and is_state(ref_target_dry_level,''Automatic'') and is_state(ref_target_time_dry,''Automatic'')
+        and is_state(ref_target_damp,''Automatic'') and is_state(ref_target_wrinkle_care,''Automatic'') and true
+        and (expand(ref_power_on)|count == 1 and not is_state(ref_power_on,''unavailable'')) and states(ref_last_power)
+        in [''Off'',''Sleep''] and (states(ref_connection) in [''Quiet'',''Connected'']) and (states(ref_remote_start)
+        in [''on'',''unknown'']) and (states(ref_power) in [''off'',''unknown'']) and (states(ref_status) in [''Off'',''Sleep'',''unknown''])
+        and 0 < due | int(0) - armed | float(0) < 180000 and due | int(0) % 60 == 0 and ticket.split(''|'') | count
+        == 8 }}'
+    - variables:
+        values_at_booking: '{{ ticket.split(''|'') }}'
+        offered: '{{ ({"AI Dry": ["wrinkle_care"], "Cotton": ["dry_level", "damp", "wrinkle_care"], "Eco": ["mode",
+          "dry_level", "damp", "wrinkle_care"], "TurboDry": ["wrinkle_care"], "Mixed Fabric": ["mode", "dry_level",
+          "damp", "wrinkle_care"], "Quick 30": ["wrinkle_care"], "Delicates": ["wrinkle_care"], "Easy Care": ["mode",
+          "dry_level", "damp", "wrinkle_care"], "Wool": ["wrinkle_care"], "Timed Dry": ["wrinkle_care", "time_dry"],
+          "Activewear": ["wrinkle_care"], "Allergy care": ["wrinkle_care"], "Air Dry": ["wrinkle_care", "time_dry"],
+          "Super Dry": ["wrinkle_care"], "Easy Ironing": ["wrinkle_care"], "Rainy Days": ["wrinkle_care"], "Towels":
+          ["wrinkle_care"], "Duvet": ["wrinkle_care"], "Bedding Refresh": ["wrinkle_care"], "Warm Air": ["mode",
+          "wrinkle_care", "time_dry"], "Crease Prevention": [], "Rack Dry": ["wrinkle_care", "time_dry"], "Down
+          Jacket Refresh": ["wrinkle_care"]}).get(values_at_booking[2], []) }}'
+        want_course: '{{ values_at_booking[2] }}'
+        want_mode: '{{ values_at_booking[3] if ''mode'' in offered else ''Automatic'' }}'
+        want_dry_level: '{{ values_at_booking[4] if ''dry_level'' in offered else ''Automatic'' }}'
+        want_time_dry: '{{ (values_at_booking[5] ~ '' min'') if ''time_dry'' in offered else ''Automatic'' }}'
+        want_damp: '{{ (values_at_booking[6] | capitalize) if ''damp'' in offered else ''Automatic'' }}'
+        want_wrinkle_care: '{{ (values_at_booking[7] | capitalize) if ''wrinkle_care'' in offered else ''Automatic''
+          }}'
+    - condition: template
+      value_template: '{{ want_course in ["AI Dry", "Cotton", "Eco", "TurboDry", "Mixed Fabric", "Quick 30", "Delicates",
+        "Easy Care", "Wool", "Timed Dry", "Activewear", "Allergy care", "Air Dry", "Super Dry", "Easy Ironing",
+        "Rainy Days", "Towels", "Duvet", "Bedding Refresh", "Warm Air", "Crease Prevention", "Rack Dry", "Down Jacket
+        Refresh"] and want_course not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'',''''] and want_mode
+        not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'',''''] and want_dry_level not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'','''']
+        and want_time_dry not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'',''''] and want_damp not
+        in [''unknown'',''unavailable'',''Unknown'',''Unavailable'',''''] and want_wrinkle_care not in [''unknown'',''unavailable'',''Unknown'',''Unavailable'','''']
+        and (want_time_dry == ''Automatic'' or want_time_dry in [''20 min'',''30 min'',''40 min'',''50 min'',''60
+        min'',''80 min'',''100 min'',''120 min'',''150 min'',''180 min'']) }}'
+    - condition: template
+      value_template: '{{ states(ref_plan) == ticket }}'
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''R'' ~ ticket[1:] }}'
+    - condition: template
+      value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and (expand(ref_power_on)|count == 1 and not is_state(ref_power_on,''unavailable''))
+        }}'
+    - action: button.press
+      target:
+        entity_id: !input 'power_on'
+    - wait_template: '{{ is_state(ref_verification,''Verified'') and is_state(ref_connection,''Connected'') and
+        (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0) <= 45) and is_state(ref_power,''on'')
+        and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'') and (expand(ref_start)|count
+        == 1 and not is_state(ref_start,''unavailable'')) and is_state(ref_target_course,''Automatic'') and is_state(ref_target_mode,''Automatic'')
+        and is_state(ref_target_dry_level,''Automatic'') and is_state(ref_target_time_dry,''Automatic'') and is_state(ref_target_damp,''Automatic'')
+        and is_state(ref_target_wrinkle_care,''Automatic'') and true and is_state(ref_result,''Power on confirmed
+        by appliance'') }}'
+      timeout:
+        seconds: 21
+      continue_on_timeout: false
+    - delay:
+        seconds: 2
+    - condition: template
+      value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'') and
+        is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+        <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+        and (expand(ref_start)|count == 1 and not is_state(ref_start,''unavailable'')) and is_state(ref_target_course,''Automatic'')
+        and is_state(ref_target_mode,''Automatic'') and is_state(ref_target_dry_level,''Automatic'') and is_state(ref_target_time_dry,''Automatic'')
+        and is_state(ref_target_damp,''Automatic'') and is_state(ref_target_wrinkle_care,''Automatic'') and true
+        }}'
+    - variables:
+        boot_course: '{{ states(ref_course) }}'
+    - condition: template
+      value_template: '{{ boot_course in [''AI Dry'',want_course] }}'
+    - if:
+      - condition: template
+        value_template: '{{ not (([states(ref_course), states(ref_dry_mode), states(ref_dry_level), states(ref_time_dry),
+          states(ref_damp_alert), states(ref_wrinkle_care)] | join(''|'')) == ticket.split(''|'', 2)[2]) }}'
+      then:
+      - condition: template
+        value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'') and
+          is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+          <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+          and due | int(0) - as_timestamp(now()) > 4 }}'
+      - action: select.select_option
+        target:
+          entity_id: !input 'target_course'
+        data:
+          option: '{{ want_course }}'
+      - wait_template: '{{ states(ref_target_course) == want_course and (want_mode == ''Automatic'' or want_mode
+          in (state_attr(ref_target_mode,''options'') or [])) and (want_dry_level == ''Automatic'' or want_dry_level
+          in (state_attr(ref_target_dry_level,''options'') or [])) and (want_time_dry == ''Automatic'' or want_time_dry
+          in (state_attr(ref_target_time_dry,''options'') or [])) and (want_damp == ''Automatic'' or want_damp in
+          (state_attr(ref_target_damp,''options'') or [])) and (want_wrinkle_care == ''Automatic'' or want_wrinkle_care
+          in (state_attr(ref_target_wrinkle_care,''options'') or [])) }}'
+        timeout:
+          seconds: 5
+        continue_on_timeout: false
+      - if:
+        - condition: template
+          value_template: '{{ want_mode != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_mode'
+          data:
+            option: '{{ want_mode }}'
+      - if:
+        - condition: template
+          value_template: '{{ want_dry_level != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_dry_level'
+          data:
+            option: '{{ want_dry_level }}'
+      - if:
+        - condition: template
+          value_template: '{{ want_time_dry != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_time_dry'
+          data:
+            option: '{{ want_time_dry }}'
+      - if:
+        - condition: template
+          value_template: '{{ want_damp != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_damp'
+          data:
+            option: '{{ want_damp }}'
+      - if:
+        - condition: template
+          value_template: '{{ want_wrinkle_care != ''Automatic'' }}'
+        then:
+        - condition: template
+          value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'')
+            and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+            <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+            and due | int(0) - as_timestamp(now()) > 4 }}'
+        - action: select.select_option
+          target:
+            entity_id: !input 'target_wrinkle_care'
+          data:
+            option: '{{ want_wrinkle_care }}'
+      - wait_template: '{{ states(ref_target_course) == want_course and states(ref_target_mode) == want_mode and
+          states(ref_target_dry_level) == want_dry_level and states(ref_target_time_dry) == want_time_dry and states(ref_target_damp)
+          == want_damp and states(ref_target_wrinkle_care) == want_wrinkle_care and (expand(ref_apply_settings)|count
+          == 1 and not is_state(ref_apply_settings,''unavailable'')) }}'
+        timeout:
+          seconds: 5
+        continue_on_timeout: false
+      - condition: template
+        value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'') and
+          is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+          <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+          and due | int(0) - as_timestamp(now()) > 4 and states(ref_target_course) == want_course and states(ref_target_mode)
+          == want_mode and states(ref_target_dry_level) == want_dry_level and states(ref_target_time_dry) == want_time_dry
+          and states(ref_target_damp) == want_damp and states(ref_target_wrinkle_care) == want_wrinkle_care and
+          true and states(ref_course) == boot_course }}'
+      - action: button.press
+        target:
+          entity_id: !input 'apply_settings'
+      - wait_template: '{{ is_state(ref_verification,''Verified'') and is_state(ref_connection,''Connected'') and
+          (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0) <= 45) and is_state(ref_power,''on'')
+          and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'') and (expand(ref_start)|count
+          == 1 and not is_state(ref_start,''unavailable'')) and is_state(ref_target_course,''Automatic'') and is_state(ref_target_mode,''Automatic'')
+          and is_state(ref_target_dry_level,''Automatic'') and is_state(ref_target_time_dry,''Automatic'') and is_state(ref_target_damp,''Automatic'')
+          and is_state(ref_target_wrinkle_care,''Automatic'') and true and (([states(ref_course), states(ref_dry_mode),
+          states(ref_dry_level), states(ref_time_dry), states(ref_damp_alert), states(ref_wrinkle_care)] | join(''|''))
+          == ticket.split(''|'', 2)[2]) and states(ref_result) in [''Course and requested settings match the appliance'',''Course
+          reported. Check each option on the panel''] }}'
+        timeout:
+          seconds: 17
+        continue_on_timeout: false
+    - condition: template
+      value_template: '{{ states(ref_plan) == ''R'' ~ ticket[1:] and is_state(ref_verification,''Verified'') and
+        is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0)
+        <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'') and is_state(ref_remote_start,''on'')
+        and (expand(ref_start)|count == 1 and not is_state(ref_start,''unavailable'')) and is_state(ref_target_course,''Automatic'')
+        and is_state(ref_target_mode,''Automatic'') and is_state(ref_target_dry_level,''Automatic'') and is_state(ref_target_time_dry,''Automatic'')
+        and is_state(ref_target_damp,''Automatic'') and is_state(ref_target_wrinkle_care,''Automatic'') and true
+        and (([states(ref_course), states(ref_dry_mode), states(ref_dry_level), states(ref_time_dry), states(ref_damp_alert),
+        states(ref_wrinkle_care)] | join(''|'')) == ticket.split(''|'', 2)[2]) and due | int(0) - as_timestamp(now())
+        > 2 }}'
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''A'' ~ ticket[1:] }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger is defined and trigger.platform | default('''') == ''state'' and ticket.startswith(''W|'')
+        and is_state(ref_power,''off'') and states(ref_status) in [''Off'',''Sleep''] and states(ref_last_power)
+        == states(ref_status) and (0 <= as_timestamp(now()) - as_timestamp(states(ref_last_report),0) <= 45) and
+        is_state(ref_verification,''Verified'') and is_state(ref_connection,''Connected'') and is_state(ref_remote_start,''on'')
+        and as_timestamp(states[ref_remote_start].last_changed, 0) <= armed | float(0) and is_state(ref_target_course,''Automatic'')
+        and is_state(ref_target_mode,''Automatic'') and is_state(ref_target_dry_level,''Automatic'') and is_state(ref_target_time_dry,''Automatic'')
+        and is_state(ref_target_damp,''Automatic'') and is_state(ref_target_wrinkle_care,''Automatic'') and true
+        }}'
+    sequence:
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''Q'' ~ ticket[1:] }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger is defined and trigger.platform | default('''') == ''state'' and ticket.startswith(''W|'')
+        and not (is_state(ref_verification,''Verified'') and is_state(ref_connection,''Connected'') and (0 <= as_timestamp(now())
+        - as_timestamp(states(ref_last_report),0) <= 45) and is_state(ref_power,''on'') and is_state(ref_status,''Standby'')
+        and is_state(ref_remote_start,''on'') and (([states(ref_course), states(ref_dry_mode), states(ref_dry_level),
+        states(ref_time_dry), states(ref_damp_alert), states(ref_wrinkle_care)] | join(''|'')) == ticket.split(''|'',
+        2)[2])) }}'
+    sequence:
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''S|'' ~ due }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger is defined and trigger.platform | default('''') == ''state'' and ticket.startswith(''Q|'')
+        and (is_state(ref_power,''on'') or is_state(ref_remote_start,''off'')) }}'
+    sequence:
+    - action: input_text.set_value
+      target:
+        entity_id: !input 'plan'
+      data:
+        value: '{{ ''S|'' ~ due }}'
+max_exceeded: silent
